@@ -1,6 +1,6 @@
 # 01 – VMware ESXi
 
-**Status:** 🔲 planned
+**Status:** 🔧 in progress
 
 ## Goal
 

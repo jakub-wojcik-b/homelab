@@ -21,19 +21,21 @@ Recreate a typical small-company infrastructure at a small scale:
 
 | Stage | Description | Status |
 |---|---|---|
-| [01 – ESXi](01-esxi/) | ESXi host, virtual networking, virtual machines, snapshots | 🔲 planned |
-| [02 – iSCSI / TrueNAS](02-iscsi-truenas/) | iSCSI target, LUN as an ESXi datastore | 🔲 planned |
-| [03 – Active Directory](03-active-directory/) | Domain, DNS, DHCP, GPO | 🔲 planned |
-| [04 – Commvault](04-commvault/) | Backup, schedule, retention, restore test | 🔲 planned |
+| [01 – ESXi](01-esxi/) | ESXi host, virtual networking, virtual machines, snapshots | 🔧 in progress |
+| [02 – iSCSI / TrueNAS](02-iscsi-truenas/) | iSCSI target, LUN as an ESXi datastore | 🔧 in progress |
+| [03 – Active Directory](03-active-directory/) | Domain, DNS, DHCP, GPO | 🔧 in progress |
+| [04 – Commvault](04-commvault/) | Backup, schedule, retention, restore test | 🔧 in progress |
 
 Legend: ✅ done · 🔧 in progress · 🔲 planned
+
+The detailed step-by-step plan is in [PLAN.md](PLAN.md).
 
 ## Hardware and software
 
 | Component | Details |
 |---|---|
-| Machine | _[CPU, RAM, disk]_ |
-| Platform | _[VMware Workstation Pro / ESXi on bare metal]_ |
+| Machine | ASUS TUF Dash F15, Intel i7-11370H (4C/8T), 24 GB RAM, 512 GB NVMe SSD |
+| Platform | VMware Workstation Pro (nested ESXi) |
 | Hypervisor | VMware ESXi 8.0 U3 (free edition) |
 | Storage | TrueNAS _[version]_ |
 | Operating systems | Windows Server 2022 (evaluation), Ubuntu Server _[version]_ |
@@ -58,8 +60,8 @@ _The diagram will be updated as the lab grows._
 
 | Network | Range | Purpose |
 |---|---|---|
-| LAN | _[e.g. 10.10.10.0/24]_ | management, virtual machines |
-| Storage | _[e.g. 10.10.20.0/24]_ | iSCSI traffic only |
+| LAN | 10.10.10.0/24 (VMnet2) | management, virtual machines |
+| Storage | 10.10.20.0/24 (VMnet3) | iSCSI traffic only |
 
 ## Lessons learned
 

@@ -1,6 +1,6 @@
 # 02 – SAN / iSCSI (TrueNAS)
 
-**Status:** 🔲 planned
+**Status:** 🔧 in progress
 
 ## Goal
 

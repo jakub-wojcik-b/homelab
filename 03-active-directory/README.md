@@ -1,6 +1,6 @@
 # 03 – Active Directory
 
-**Status:** 🔲 planned
+**Status:** 🔧 in progress
 
 ## Goal
 
