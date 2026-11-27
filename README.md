@@ -1,0 +1,68 @@
+# Homelab – server infrastructure
+
+A private test environment where I learn virtualization, block storage (SAN/iSCSI), directory services and backup systems hands-on. Work in progress since November 2026.
+
+**Author:** Jakub Wójcik · IT support and infrastructure maintenance
+
+> 🇬🇧 **Note on language:** I'm Polish, and I write this documentation in English on purpose, to practice technical English, since most vendor documentation, knowledge bases and error messages are in English.
+
+---
+
+## Goal
+
+Recreate a typical small-company infrastructure at a small scale:
+
+- virtualization on **VMware ESXi 8**
+- shared block storage over **iSCSI** (TrueNAS)
+- **Active Directory** domain with DNS, DHCP and Group Policy
+- backup and restore with **Commvault** (trial version)
+
+## Status
+
+| Stage | Description | Status |
+|---|---|---|
+| [01 – ESXi](01-esxi/) | ESXi host, virtual networking, virtual machines, snapshots | 🔲 planned |
+| [02 – iSCSI / TrueNAS](02-iscsi-truenas/) | iSCSI target, LUN as an ESXi datastore | 🔲 planned |
+| [03 – Active Directory](03-active-directory/) | Domain, DNS, DHCP, GPO | 🔲 planned |
+| [04 – Commvault](04-commvault/) | Backup, schedule, retention, restore test | 🔲 planned |
+
+Legend: ✅ done · 🔧 in progress · 🔲 planned
+
+## Hardware and software
+
+| Component | Details |
+|---|---|
+| Machine | _[CPU, RAM, disk]_ |
+| Platform | _[VMware Workstation Pro / ESXi on bare metal]_ |
+| Hypervisor | VMware ESXi 8.0 U3 (free edition) |
+| Storage | TrueNAS _[version]_ |
+| Operating systems | Windows Server 2022 (evaluation), Ubuntu Server _[version]_ |
+| Backup | Commvault _[version]_ (30-day trial) |
+
+## Diagram
+
+```
+                 ┌───────────────────────────── ESXi 8 ─────────────────────────────┐
+  LAN / mgmt     │  [DC01 – Windows Server: AD, DNS, DHCP]   [CV01 – Commvault]     │
+  ───────────────┤  [SRV-LINUX – Ubuntu]                     [Windows 10 client]    │
+                 │                                                                   │
+  storage net    │  VMkernel iSCSI ───────────────┐                                  │
+  ───────────────┴────────────────────────────────┼──────────────────────────────────┘
+                                                   │
+                                        [TrueNAS – iSCSI target, LUN]
+```
+
+_The diagram will be updated as the lab grows._
+
+## Addressing
+
+| Network | Range | Purpose |
+|---|---|---|
+| LAN | _[e.g. 10.10.10.0/24]_ | management, virtual machines |
+| Storage | _[e.g. 10.10.20.0/24]_ | iSCSI traffic only |
+
+## Lessons learned
+
+_Updated after each stage: the most interesting problems and how I solved them._
+
+-
