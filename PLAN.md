@@ -30,6 +30,10 @@ All virtual disks are thin provisioned. The domain controller stays on the local
   - [x] Core isolation → Memory integrity: off
   - [x] Windows features: Hyper-V, Virtual Machine Platform, Windows Hypervisor Platform, WSL: off (Windows 11 Home – no full Hyper-V)
   - [x] `bcdedit /set hypervisorlaunchtype off` + reboot
+  - Verified in `msinfo32`: virtualization-based security is off, VT-x and SLAT are available to Workstation:
+
+    ![msinfo32 – host ready](img/00-host-ready.png)
+
 - [ ] Broadcom account → download VMware Workstation Pro and ESXi 8.0 U3e
   - [x] Broadcom account created, Workstation Pro 26H1u1 downloaded
   - [ ] ESXi ISO
