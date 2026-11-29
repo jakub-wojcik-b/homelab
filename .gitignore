@@ -1,0 +1,16 @@
+# Secrets and local data – never commit these
+.env
+*.key
+*.pem
+*credentials*
+*password*
+
+# Virtual machine files and images
+*.iso
+*.vmdk
+*.ova
+*.ovf
+
+# OS files
+Thumbs.db
+.DS_Store

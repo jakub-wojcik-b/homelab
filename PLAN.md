@@ -25,13 +25,15 @@ All virtual disks are thin provisioned. The domain controller stays on the local
 
 ## Stage 0 – Preparation
 
-- [ ] Check that virtualization (Intel VT-x) is enabled in BIOS
-- [ ] Disable the Windows hypervisor so nested ESXi can run:
-  - [ ] Core isolation → Memory integrity: off
-  - [ ] Windows features: Hyper-V, Virtual Machine Platform, Windows Hypervisor Platform, WSL: off
-  - [ ] `bcdedit /set hypervisorlaunchtype off` + reboot
+- [x] Check that virtualization (Intel VT-x) is enabled in BIOS
+- [x] Disable the Windows hypervisor so nested ESXi can run:
+  - [x] Core isolation → Memory integrity: off
+  - [x] Windows features: Hyper-V, Virtual Machine Platform, Windows Hypervisor Platform, WSL: off (Windows 11 Home – no full Hyper-V)
+  - [x] `bcdedit /set hypervisorlaunchtype off` + reboot
 - [ ] Broadcom account → download VMware Workstation Pro and ESXi 8.0 U3e
-- [ ] Download ISOs: Windows Server 2022 (Evaluation), Ubuntu Server, TrueNAS SCALE, Windows 10/11
+  - [x] Broadcom account created, Workstation Pro 26H1u1 downloaded
+  - [ ] ESXi ISO
+- [ ] Download ISOs: Windows Server 2022 (Evaluation), Ubuntu Server, TrueNAS Community Edition (25.10.8), Windows 10/11
 - [ ] Virtual Network Editor:
   - [ ] VMnet2 – lab LAN `10.10.10.0/24`, host-only, DHCP **off**
   - [ ] VMnet3 – storage `10.10.20.0/24`, host-only, DHCP **off**
