@@ -23,7 +23,7 @@ All virtual disks are thin provisioned. The domain controller stays on the local
 
 ---
 
-## Stage 0 – Preparation
+## Stage 0 – Preparation ✅
 
 - [x] Check that virtualization (Intel VT-x) is enabled in BIOS
 - [x] Disable the Windows hypervisor so nested ESXi can run:
@@ -34,14 +34,18 @@ All virtual disks are thin provisioned. The domain controller stays on the local
 
     ![msinfo32 – host ready](img/00-host-ready.png)
 
-- [ ] Broadcom account → download VMware Workstation Pro and ESXi 8.0 U3e
+- [x] Broadcom account → download VMware Workstation Pro and ESXi 8.0 U3e
   - [x] Broadcom account created, Workstation Pro 26H1u1 downloaded
-  - [ ] ESXi ISO
-- [ ] Download ISOs: Windows Server 2022 (Evaluation), Ubuntu Server, TrueNAS Community Edition (25.10.8), Windows 10/11
-- [ ] Virtual Network Editor:
-  - [ ] VMnet2 – lab LAN `10.10.10.0/24`, host-only, DHCP **off**
-  - [ ] VMnet3 – storage `10.10.20.0/24`, host-only, DHCP **off**
-- [ ] Fill in the hardware and addressing tables in the main README
+  - [x] ESXi ISO
+- [x] Download ISOs: Windows Server 2022 (Evaluation), Ubuntu Server, TrueNAS Community Edition (25.10.8)
+  - [ ] Windows 10/11 (needed in stage 3)
+- [x] Virtual Network Editor:
+  - [x] VMnet2 – lab LAN `10.10.10.0/24`, host-only, DHCP **off**
+  - [x] VMnet3 – storage `10.10.20.0/24`, host-only, DHCP **off**
+
+    ![Virtual Network Editor – VMnet2 and VMnet3](img/00-vmnet.png)
+
+- [x] Fill in the hardware and addressing tables in the main README
 
 ## Stage 1 – VMware ESXi
 
