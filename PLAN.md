@@ -50,9 +50,9 @@ All virtual disks are thin provisioned. The domain controller stays on the local
 ## Stage 1 – VMware ESXi
 
 **Session 1 – Installation**
-- [ ] Workstation VM: 4 vCPU, 12 GB RAM, *Virtualize Intel VT-x/EPT* enabled, NICs on VMnet2 + VMnet3, 40 GB system disk + 120 GB datastore disk
-- [ ] Install ESXi, set static IP `10.10.10.10`, DNS and hostname in DCUI
-- [ ] Log in to the Host Client
+- [x] Workstation VM: 4 vCPU, 12 GB RAM, *Virtualize Intel VT-x/EPT* enabled, NICs on VMnet2 + VMnet3, 40 GB system disk + 120 GB datastore disk
+- [x] Install ESXi, set static IP `10.10.10.10`, DNS and hostname in DCUI
+- [x] Log in to the Host Client
 
 **Session 2 – Storage and networking**
 - [ ] VMFS datastore on the second disk

@@ -9,8 +9,8 @@ Set up an ESXi 8 host, configure virtual networking and datastores, and learn th
 ## Scope
 
 - [x] Install ESXi 8.0 U3
-- [ ] Initial configuration in DCUI (management IP, DNS, hostname)
-- [ ] Log in through the Host Client
+- [x] Initial configuration in DCUI (management IP, DNS, hostname)
+- [x] Log in through the Host Client
 - [ ] Local VMFS datastore
 - [ ] Networking: vSwitch, port groups for LAN and storage, a dedicated VMkernel port for iSCSI
 - [ ] Windows Server 2022 virtual machine + VMware Tools
@@ -23,11 +23,11 @@ Set up an ESXi 8 host, configure virtual networking and datastores, and learn th
 
 | Parameter | Value |
 |---|---|
-| ESXi version | 8.0.3, build 24677879 (60-day evaluation mode) |
+| ESXi version | 8.0 Update 3e, build 24677879 (image profile `ESXi-8.0U3e-24677879-standard`, 60-day evaluation mode) |
 | VM in Workstation | `ESXi01`: 4 vCPU (1 socket × 4 cores), *Virtualize Intel VT-x/EPT* enabled, 12 GB RAM |
 | Disks | 40 GB – ESXi system disk · 120 GB – future VMFS datastore (both thin) |
 | NICs | vmnic0 → VMnet2 (LAN / management) · vmnic1 → VMnet3 (storage) |
-| Management address | 10.10.10.10/24 *(planned)* |
+| Management address | `vmk0` 10.10.10.10/24, gateway 10.10.10.1, DNS 10.10.10.1, hostname `esxi01`, IPv6 disabled |
 | vSwitches / port groups | *(to do)* |
 
 ## Steps
@@ -36,6 +36,8 @@ Set up an ESXi 8 host, configure virtual networking and datastores, and learn th
 2. After the wizard: switched the first NIC to VMnet2, added a second NIC on VMnet3, enabled VT-x/EPT pass-through, added the 120 GB disk.
 3. Booted the ESXi installer, accepted the EULA, selected the **40 GB** disk as the install target, set the root password, installed.
 4. Clicked *I Finished Installing* in Workstation to disconnect the ISO before rebooting.
+5. DCUI (F2) → *Configure Management Network*: vmnic0 only, static IPv4 10.10.10.10/24, gateway and DNS 10.10.10.1, hostname `esxi01`, VLAN not set. Applied and restarted the management network.
+6. Logged in to the Host Client at `https://10.10.10.10` as `root` (self-signed certificate warning is expected), opted out of CEIP.
 
 ## Screenshots
 
@@ -55,6 +57,14 @@ Installation complete:
 
 ![Installation complete](../img/01-esxi-install-complete.png)
 
+DCUI after the network configuration – static management address:
+
+![DCUI with static IP](../img/01-esxi-dcui.png)
+
+Host Client – host summary (no datastore yet, `vmk0` on 10.10.10.10):
+
+![Host Client summary](../img/01-esxi-host-client.png)
+
 ## Problems and solutions
 
 | Problem | Cause | Solution |
@@ -66,3 +76,5 @@ Installation complete:
 
 - ESXi needs hardware virtualization exposed to the VM (VT-x/EPT) when running nested in Workstation.
 - Keep the system disk and the datastore disk separate, so the datastore can be managed independently of the hypervisor install.
+- `vmk0` is the host's own management interface; the *VM Network* port group on the same vSwitch is for virtual machines only.
+- The browser warns about the certificate because ESXi uses a self-signed one; in production it would be replaced with a certificate from the company CA.
