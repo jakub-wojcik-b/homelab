@@ -55,10 +55,10 @@ All virtual disks are thin provisioned. The domain controller stays on the local
 - [x] Log in to the Host Client
 
 **Session 2 – Storage and networking**
-- [ ] VMFS datastore on the second disk
-- [ ] `vSwitch0`: management + "VM Network" port group
-- [ ] `vSwitch1` on the second NIC with VMkernel port `vmk1` = `10.10.20.10` for iSCSI
-- [ ] Upload ISOs to the datastore
+- [x] VMFS datastore on the second disk
+- [x] `vSwitch0`: management + "VM Network" port group
+- [x] `vSwitch1` on the second NIC with VMkernel port `vmk1` = `10.10.20.10` for iSCSI
+- [x] Upload ISOs to the datastore
 
 **Session 3 – Virtual machines**
 - [ ] Windows Server 2022 VM (4 GB RAM, thin disk) + VMware Tools

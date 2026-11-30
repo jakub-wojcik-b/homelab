@@ -38,7 +38,7 @@ The detailed step-by-step plan is in [PLAN.md](PLAN.md).
 | Platform | VMware Workstation Pro 26H1u1 (nested ESXi) |
 | Hypervisor | VMware ESXi 8.0.3, build 24677879 (60-day evaluation) |
 | Storage | TrueNAS Community Edition 25.10.8 |
-| Operating systems | Windows Server 2022 (evaluation), Ubuntu Server _[version]_ |
+| Operating systems | Windows Server 2022 (evaluation), Ubuntu Server 26.04.1 LTS |
 | Backup | Commvault _[version]_ (30-day trial) |
 
 ## Diagram

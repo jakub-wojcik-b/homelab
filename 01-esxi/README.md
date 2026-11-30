@@ -11,8 +11,8 @@ Set up an ESXi 8 host, configure virtual networking and datastores, and learn th
 - [x] Install ESXi 8.0 U3
 - [x] Initial configuration in DCUI (management IP, DNS, hostname)
 - [x] Log in through the Host Client
-- [ ] Local VMFS datastore
-- [ ] Networking: vSwitch, port groups for LAN and storage, a dedicated VMkernel port for iSCSI
+- [x] Local VMFS datastore
+- [x] Networking: vSwitch, port groups for LAN and storage, a dedicated VMkernel port for iSCSI
 - [ ] Windows Server 2022 virtual machine + VMware Tools
 - [ ] Ubuntu Server virtual machine
 - [ ] Thin vs thick provisioned disks – compare datastore usage
@@ -28,7 +28,10 @@ Set up an ESXi 8 host, configure virtual networking and datastores, and learn th
 | Disks | 40 GB – ESXi system disk · 120 GB – future VMFS datastore (both thin) |
 | NICs | vmnic0 → VMnet2 (LAN / management) · vmnic1 → VMnet3 (storage) |
 | Management address | `vmk0` 10.10.10.10/24, gateway 10.10.10.1, DNS 10.10.10.1, hostname `esxi01`, IPv6 disabled |
-| vSwitches / port groups | *(to do)* |
+| Datastore | `datastore1` – VMFS6, 119.75 GB, on the 120 GB disk |
+| vSwitch0 | uplink vmnic0 · port groups *Management Network* (`vmk0`) and *VM Network* |
+| vSwitch1 | uplink vmnic1 · port group *iSCSI* (`vmk1` 10.10.20.10/24, no services enabled) |
+| ISO library | `[datastore1] ISO/` – Windows Server 2022 Evaluation, Ubuntu Server 26.04.1 |
 
 ## Steps
 
@@ -38,6 +41,10 @@ Set up an ESXi 8 host, configure virtual networking and datastores, and learn th
 4. Clicked *I Finished Installing* in Workstation to disconnect the ISO before rebooting.
 5. DCUI (F2) → *Configure Management Network*: vmnic0 only, static IPv4 10.10.10.10/24, gateway and DNS 10.10.10.1, hostname `esxi01`, VLAN not set. Applied and restarted the management network.
 6. Logged in to the Host Client at `https://10.10.10.10` as `root` (self-signed certificate warning is expected), opted out of CEIP.
+7. *Storage → New datastore*: VMFS6 datastore `datastore1` on the 120 GB device (`mpx.vmhba0:C0:T1:L0`), full disk.
+8. *Networking → Virtual switches*: added `vSwitch1` with uplink `vmnic1`.
+9. *Networking → VMkernel NICs*: added `vmk1` on a new *iSCSI* port group on `vSwitch1`, static IPv4 10.10.20.10/24, no services (not management, not vMotion).
+10. *Datastore browser*: created an `ISO` folder and uploaded the Windows Server and Ubuntu installation ISOs.
 
 ## Screenshots
 
@@ -65,6 +72,18 @@ Host Client – host summary (no datastore yet, `vmk0` on 10.10.10.10):
 
 ![Host Client summary](../img/01-esxi-host-client.png)
 
+VMFS6 datastore created on the 120 GB disk:
+
+![datastore1](../img/01-esxi-datastore.png)
+
+VMkernel NICs – `vmk0` for management on the LAN, `vmk1` on the storage network for iSCSI:
+
+![VMkernel NICs](../img/01-esxi-vmkernel.png)
+
+ISO library on the datastore:
+
+![Datastore browser](../img/01-esxi-datastore-browser.png)
+
 ## Problems and solutions
 
 | Problem | Cause | Solution |
@@ -78,3 +97,5 @@ Host Client – host summary (no datastore yet, `vmk0` on 10.10.10.10):
 - Keep the system disk and the datastore disk separate, so the datastore can be managed independently of the hypervisor install.
 - `vmk0` is the host's own management interface; the *VM Network* port group on the same vSwitch is for virtual machines only.
 - The browser warns about the certificate because ESXi uses a self-signed one; in production it would be replaced with a certificate from the company CA.
+- Storage traffic gets its own physical NIC, its own vSwitch and its own VMkernel port, so iSCSI never competes with management or VM traffic.
+- `vmk1` has no services enabled: it only needs an IP on the storage network; the iSCSI adapter will be bound to it in stage 2.
