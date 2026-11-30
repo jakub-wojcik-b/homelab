@@ -36,7 +36,7 @@ The detailed step-by-step plan is in [PLAN.md](PLAN.md).
 |---|---|
 | Machine | ASUS TUF Dash F15, Intel i7-11370H (4C/8T), 24 GB RAM, 512 GB NVMe SSD |
 | Platform | VMware Workstation Pro 26H1u1 (nested ESXi) |
-| Hypervisor | VMware ESXi 8.0 U3 (free edition) |
+| Hypervisor | VMware ESXi 8.0.3, build 24677879 (60-day evaluation) |
 | Storage | TrueNAS Community Edition 25.10.8 |
 | Operating systems | Windows Server 2022 (evaluation), Ubuntu Server _[version]_ |
 | Backup | Commvault _[version]_ (30-day trial) |
