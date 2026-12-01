@@ -13,9 +13,9 @@ Set up an ESXi 8 host, configure virtual networking and datastores, and learn th
 - [x] Log in through the Host Client
 - [x] Local VMFS datastore
 - [x] Networking: vSwitch, port groups for LAN and storage, a dedicated VMkernel port for iSCSI
-- [ ] Windows Server 2022 virtual machine + VMware Tools
-- [ ] Ubuntu Server virtual machine
-- [ ] Thin vs thick provisioned disks – compare datastore usage
+- [x] Windows Server 2022 virtual machine + VMware Tools
+- [x] Ubuntu Server virtual machine
+- [x] Thin vs thick provisioned disks – compare datastore usage
 - [ ] Snapshot before a change, revert, delete the snapshot
 - [ ] Template / clone of a virtual machine
 
@@ -45,6 +45,12 @@ Set up an ESXi 8 host, configure virtual networking and datastores, and learn th
 8. *Networking → Virtual switches*: added `vSwitch1` with uplink `vmnic1`.
 9. *Networking → VMkernel NICs*: added `vmk1` on a new *iSCSI* port group on `vSwitch1`, static IPv4 10.10.20.10/24, no services (not management, not vMotion).
 10. *Datastore browser*: created an `ISO` folder and uploaded the Windows Server and Ubuntu installation ISOs.
+11. *Create / Register VM*: `DC01` – Windows Server 2022 (64-bit), 2 vCPU, 4 GB RAM, 40 GB thin disk, *VM Network*, ISO from `[datastore1] ISO/`. VBS left disabled (nested lab). Defaults chosen by ESXi for this guest OS: VMXNET 3 NIC and VMware Paravirtual SCSI controller.
+12. Installed *Windows Server 2022 Standard Evaluation (Desktop Experience)* from the web console (a key press is needed for *Press any key to boot from CD*; *Send Ctrl+Alt+Delete* from the console menu to log in).
+13. *Actions → Guest OS → Install VMware Tools*, ran `setup64.exe` (Typical) inside Windows, rebooted. Host Client reports VMware Tools 12.5.1 installed and running.
+14. `SRV-LINUX` – Ubuntu Server 26.04.1, 1 vCPU, 2 GB RAM, 20 GB thin disk, static IP 10.10.10.12/24 set in the installer, OpenSSH server selected. `open-vm-tools` is included in Ubuntu Server.
+15. Verified the network config written by the installer (`/etc/netplan/00-installer-config.yaml`, interface `ens34` matched by MAC) and the live state with `ip a`.
+16. Connected from the Windows host over SSH (`ssh <user>@10.10.10.12`) – the path Windows → VMnet2 → vmnic0 → vSwitch0 → *VM Network* → `SRV-LINUX` works.
 
 ## Screenshots
 
@@ -84,12 +90,44 @@ ISO library on the datastore:
 
 ![Datastore browser](../img/01-esxi-datastore-browser.png)
 
+`DC01` – settings before creating the VM (VMXNET 3, VMware Paravirtual SCSI):
+
+![DC01 settings](../img/01-esxi-dc01-settings.png)
+
+`DC01` running Windows Server 2022 with VMware Tools installed and running:
+
+![DC01 summary](../img/01-esxi-dc01-summary.png)
+
+`SRV-LINUX` – settings for the Ubuntu Server VM:
+
+![SRV-LINUX settings](../img/01-esxi-srv-linux-settings.png)
+
+Thin provisioning in practice – the 40 GB disk of `DC01` uses only 9.54 GB on the datastore:
+
+![Thin disk](../img/01-esxi-thin-disk.png)
+
+`SRV-LINUX` – netplan configuration written by the Ubuntu installer:
+
+![netplan](../img/01-esxi-ubuntu-netplan.png)
+
+`ip a` – `ens34` up with 10.10.10.12/24:
+
+![ip a](../img/01-esxi-ubuntu-ip.png)
+
+SSH session from the Windows host to `SRV-LINUX`:
+
+![SSH from the host](../img/01-esxi-ubuntu-ssh.png)
+
 ## Problems and solutions
 
 | Problem | Cause | Solution |
 |---|---|---|
 | Custom network (VMnet2) not selectable in the New VM wizard | The wizard only offers bridged / NAT / host-only (VMnet1) | Pick host-only, then change to *Custom: VMnet2* in VM settings |
 | No *Hard Disk* option in *Customize Hardware* during VM creation | The first disk is created only after *Finish* | Add the second disk in VM settings after the VM exists |
+| `DC01` shows no IP address in Host Client | No DHCP on the lab network (by design) and no static IP yet | Static IP will be set when promoting the domain controller (stage 3) |
+| `ssh` from `DC01` to `SRV-LINUX` fails with *Unknown error* | `DC01` has only an APIPA address (169.254.x.x) – no DHCP on the lab network | Test from the Windows host instead; give `DC01` a static IP in stage 3 |
+| *Login incorrect* on the Ubuntu console | A typo in the username chosen during installation (the password was correct) | Check `/home` for the real username; recovery mode (GRUB → *Advanced options* → *recovery mode* → root shell → `passwd`) if the password is really lost |
+| Ubuntu installer waits a long time on the mirror test, apt updates and `openssh-server` | The lab network has no internet access; every repository request waits for a timeout | Continue without the mirror; packages come from the ISO. Skip updates when offline |
 
 ## Takeaways
 
@@ -99,3 +137,8 @@ ISO library on the datastore:
 - The browser warns about the certificate because ESXi uses a self-signed one; in production it would be replaced with a certificate from the company CA.
 - Storage traffic gets its own physical NIC, its own vSwitch and its own VMkernel port, so iSCSI never competes with management or VM traffic.
 - `vmk1` has no services enabled: it only needs an IP on the storage network; the iSCSI adapter will be bound to it in stage 2.
+- Thin provisioning: a 40 GB virtual disk occupies only what the guest has written (9.54 GB after a fresh Windows install). Overcommitting the datastore this way needs monitoring.
+- A running VM's folder shows how ESXi works: `.vmx` (config), `.vmdk` (disk), `.vswp` (swap file sized to the VM's RAM, removed at power-off), `.vmx.lck` (lock that prevents a second host from starting the same VM), `vmware.log` (first place to look when troubleshooting).
+- The VMXNET 3 adapter needs the driver from VMware Tools, so a fresh Windows guest has no working network until Tools is installed.
+- An address from 169.254.0.0/16 (APIPA) means the machine did not get an address from DHCP – a classic first clue when troubleshooting "no network".
+- UEFI has two boot layers: the firmware boot manager (which device to boot) and the OS bootloader (GRUB: which kernel and mode). Access to the console means access to the system, so hypervisor consoles must be protected.

@@ -61,9 +61,9 @@ All virtual disks are thin provisioned. The domain controller stays on the local
 - [x] Upload ISOs to the datastore
 
 **Session 3 – Virtual machines**
-- [ ] Windows Server 2022 VM (4 GB RAM, thin disk) + VMware Tools
-- [ ] Ubuntu Server VM (2 GB RAM)
-- [ ] Compare actual datastore usage of thin vs thick disks
+- [x] Windows Server 2022 VM (4 GB RAM, thin disk) + VMware Tools
+- [x] Ubuntu Server VM (2 GB RAM)
+- [x] Compare actual datastore usage of thin vs thick disks
 
 **Session 4 – Snapshots and VM files**
 - [ ] Take a snapshot, break something, revert, delete the snapshot
