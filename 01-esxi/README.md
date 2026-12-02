@@ -1,6 +1,6 @@
 # 01 – VMware ESXi
 
-**Status:** 🔧 in progress
+**Status:** ✅ done
 
 ## Goal
 
@@ -16,8 +16,8 @@ Set up an ESXi 8 host, configure virtual networking and datastores, and learn th
 - [x] Windows Server 2022 virtual machine + VMware Tools
 - [x] Ubuntu Server virtual machine
 - [x] Thin vs thick provisioned disks – compare datastore usage
-- [ ] Snapshot before a change, revert, delete the snapshot
-- [ ] Template / clone of a virtual machine
+- [x] Snapshot before a change, revert, delete the snapshot
+- [x] Template / clone of a virtual machine (manual clone – no vCenter)
 
 ## Configuration
 
@@ -51,6 +51,11 @@ Set up an ESXi 8 host, configure virtual networking and datastores, and learn th
 14. `SRV-LINUX` – Ubuntu Server 26.04.1, 1 vCPU, 2 GB RAM, 20 GB thin disk, static IP 10.10.10.12/24 set in the installer, OpenSSH server selected. `open-vm-tools` is included in Ubuntu Server.
 15. Verified the network config written by the installer (`/etc/netplan/00-installer-config.yaml`, interface `ens34` matched by MAC) and the live state with `ip a`.
 16. Connected from the Windows host over SSH (`ssh <user>@10.10.10.12`) – the path Windows → VMnet2 → vmnic0 → vSwitch0 → *VM Network* → `SRV-LINUX` works.
+17. **Snapshot exercise on `SRV-LINUX`:** created `~/test.txt`, took snapshot `przed-zmiana` (without memory, with quiescing), checked the new delta disk (`SRV-LINUX-000001.vmdk`) and `.vmsn` in the datastore browser, then "broke" the VM (deleted the file, overwrote `/etc/motd`).
+18. Restored the snapshot from *Manage snapshots*. Because memory was not included, the VM came back powered off; after power-on the file was back and `/etc/motd` was clean. Deleted the snapshot – the delta was consolidated into the base disk.
+19. **Manual clone** (free ESXi has no *Clone*): powered off `SRV-LINUX`, copied `SRV-LINUX.vmdk` and `SRV-LINUX.vmx` to a new `SRV-LINUX-CLONE` folder, *Register an existing virtual machine*, renamed it, answered *I copied it* at first power-on (new UUID and MAC).
+20. Clone boots with **no IPv4 address**: netplan matches the NIC by the old MAC address. Fixed it inside the guest: new MAC and 10.10.10.13/24 in netplan, `hostnamectl set-hostname srv-linux-clone` + `/etc/hosts`, regenerated SSH host keys (`dpkg-reconfigure openssh-server`) and `/etc/machine-id`, rebooted.
+21. Both servers reachable from the host: `10.10.10.12` → `srv-linux`, `10.10.10.13` → `srv-linux-clone` (with its own SSH host key).
 
 ## Screenshots
 
@@ -118,6 +123,38 @@ SSH session from the Windows host to `SRV-LINUX`:
 
 ![SSH from the host](../img/01-esxi-ubuntu-ssh.png)
 
+### Snapshots
+
+Taking a snapshot without memory, with guest quiescing:
+
+![Take snapshot](../img/01-esxi-snapshot-take.png)
+
+Delta disk (`-000001.vmdk`) and snapshot state (`.vmsn`) in the VM folder:
+
+![Snapshot files](../img/01-esxi-snapshot-files.png)
+
+Snapshot manager before the restore:
+
+![Snapshot manager](../img/01-esxi-snapshot-manager.png)
+
+After the restore – the deleted file is back:
+
+![Restored](../img/01-esxi-snapshot-reverted.png)
+
+### Manual clone
+
+First power-on of the registered copy – *I moved it* / *I copied it*:
+
+![Moved or copied](../img/01-esxi-clone-question.png)
+
+The clone has a new MAC address and no IPv4 address – netplan still points at the old MAC:
+
+![Clone without IP](../img/01-esxi-clone-no-ip.png)
+
+After the fix – two separate servers reachable over SSH:
+
+![Clone fixed](../img/01-esxi-clone-fixed.png)
+
 ## Problems and solutions
 
 | Problem | Cause | Solution |
@@ -127,6 +164,10 @@ SSH session from the Windows host to `SRV-LINUX`:
 | `DC01` shows no IP address in Host Client | No DHCP on the lab network (by design) and no static IP yet | Static IP will be set when promoting the domain controller (stage 3) |
 | `ssh` from `DC01` to `SRV-LINUX` fails with *Unknown error* | `DC01` has only an APIPA address (169.254.x.x) – no DHCP on the lab network | Test from the Windows host instead; give `DC01` a static IP in stage 3 |
 | *Login incorrect* on the Ubuntu console | A typo in the username chosen during installation (the password was correct) | Check `/home` for the real username; recovery mode (GRUB → *Advanced options* → *recovery mode* → root shell → `passwd`) if the password is really lost |
+| Cloned VM has no IPv4 address | *I copied it* gives the clone a new MAC, but netplan matches the NIC by the original MAC | Update the MAC (or drop the `match` section) and set a new IP in netplan |
+| Clone is a 1:1 copy: same hostname, SSH host keys and `machine-id` as the original | Cloning copies the whole disk, including identity data | Change the hostname, regenerate SSH host keys and `machine-id` (the Linux equivalent of *sysprep*; in production: templates with cloud-init) |
+| `sed: can't read etc/hosts` | Relative path (missing leading `/`) | Use the absolute path `/etc/hosts` |
+| `root` cannot log in on Ubuntu | The root account is locked by default on Ubuntu | Administer as a normal user with `sudo` |
 | Ubuntu installer waits a long time on the mirror test, apt updates and `openssh-server` | The lab network has no internet access; every repository request waits for a timeout | Continue without the mirror; packages come from the ISO. Skip updates when offline |
 
 ## Takeaways
@@ -142,3 +183,6 @@ SSH session from the Windows host to `SRV-LINUX`:
 - The VMXNET 3 adapter needs the driver from VMware Tools, so a fresh Windows guest has no working network until Tools is installed.
 - An address from 169.254.0.0/16 (APIPA) means the machine did not get an address from DHCP – a classic first clue when troubleshooting "no network".
 - UEFI has two boot layers: the firmware boot manager (which device to boot) and the OS bootloader (GRUB: which kernel and mode). Access to the console means access to the system, so hypervisor consoles must be protected.
+- A snapshot is not a backup: it is a delta file on the same datastore that keeps growing. Use it short-term (e.g. before an update) and delete it afterwards; *Delete* consolidates the changes into the base disk, *Restore* discards them.
+- Snapshot without memory → after a restore the VM is powered off; with memory → it resumes exactly where it was. Quiescing (needs VMware Tools) flushes the guest's buffers for a consistent disk state.
+- A VM is just files: copying `.vmx` + `.vmdk` and registering the `.vmx` is enough to clone it. The hard part is the guest identity – hostname, IP, SSH keys, machine ID (Windows: SID → `sysprep`).

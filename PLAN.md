@@ -47,7 +47,7 @@ All virtual disks are thin provisioned. The domain controller stays on the local
 
 - [x] Fill in the hardware and addressing tables in the main README
 
-## Stage 1 – VMware ESXi
+## Stage 1 – VMware ESXi ✅
 
 **Session 1 – Installation**
 - [x] Workstation VM: 4 vCPU, 12 GB RAM, *Virtualize Intel VT-x/EPT* enabled, NICs on VMnet2 + VMnet3, 40 GB system disk + 120 GB datastore disk
@@ -66,9 +66,9 @@ All virtual disks are thin provisioned. The domain controller stays on the local
 - [x] Compare actual datastore usage of thin vs thick disks
 
 **Session 4 – Snapshots and VM files**
-- [ ] Take a snapshot, break something, revert, delete the snapshot
-- [ ] Inspect VM files in the Datastore Browser (`.vmx`, `.vmdk`, delta files during a snapshot)
-- [ ] Clone a VM manually: copy its folder and use *Register VM* (no vCenter templates in free ESXi)
+- [x] Take a snapshot, break something, revert, delete the snapshot
+- [x] Inspect VM files in the Datastore Browser (`.vmx`, `.vmdk`, delta files during a snapshot)
+- [x] Clone a VM manually: copy its folder and use *Register VM* (no vCenter templates in free ESXi)
 
 ## Stage 2 – SAN / iSCSI
 
