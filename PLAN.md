@@ -73,9 +73,9 @@ All virtual disks are thin provisioned. The domain controller stays on the local
 ## Stage 2 – SAN / iSCSI
 
 **Session 1 – TrueNAS**
-- [ ] Workstation VM: 2 vCPU, 8 GB RAM, 20 GB system disk + 80 GB data disk, NICs on VMnet2 + VMnet3
-- [ ] Install, management IP `10.10.10.20`, storage IP `10.10.20.20`
-- [ ] Create a pool and a 50 GB zvol
+- [x] Workstation VM: 2 vCPU, 8 GB RAM, 20 GB system disk + 80 GB data disk, NICs on VMnet2 + VMnet3
+- [x] Install, management IP `10.10.10.20`, storage IP `10.10.20.20`
+- [x] Create a pool and a 50 GB zvol
 
 **Session 2 – iSCSI target and ESXi**
 - [ ] TrueNAS iSCSI wizard: portal on `10.10.20.20`, target, extent = zvol, note the IQN
