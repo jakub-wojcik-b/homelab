@@ -78,10 +78,10 @@ All virtual disks are thin provisioned. The domain controller stays on the local
 - [x] Create a pool and a 50 GB zvol
 
 **Session 2 – iSCSI target and ESXi**
-- [ ] TrueNAS iSCSI wizard: portal on `10.10.20.20`, target, extent = zvol, note the IQN
-- [ ] ESXi: enable the software iSCSI adapter, port binding to `vmk1`
-- [ ] Dynamic discovery `10.10.20.20`, rescan
-- [ ] VMFS datastore on the new LUN
+- [x] TrueNAS iSCSI wizard: portal on `10.10.20.20`, target, extent = zvol, note the IQN
+- [x] ESXi: enable the software iSCSI adapter, port binding to `vmk1`
+- [x] Dynamic discovery `10.10.20.20`, rescan
+- [x] VMFS datastore on the new LUN
 
 **Session 3 – Testing**
 - [ ] Small test VM on the iSCSI datastore
