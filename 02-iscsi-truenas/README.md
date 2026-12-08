@@ -1,6 +1,6 @@
 # 02 – SAN / iSCSI (TrueNAS)
 
-**Status:** 🔧 in progress (sessions 1–2 ✅, testing next)
+**Status:** 🔧 in progress (sessions 1–2 ✅, session 3: VM moved to iSCSI ✅, failure test next)
 
 ## Goal
 
@@ -14,7 +14,8 @@ Provide block storage over iSCSI from TrueNAS and attach it to ESXi as a shared 
 - [x] Enable the software iSCSI adapter in ESXi and bind it to the storage VMkernel port
 - [x] Discovery (dynamic / static) and rescan
 - [x] Create a VMFS datastore on the LUN
-- [ ] Move a virtual machine to the new datastore (Storage vMotion or migration with the VM powered off)
+- [x] Move a virtual machine to the new datastore (cold migration without vCenter)
+- [ ] Storage failure test (APD): cut the storage path and observe ESXi and the VM
 - [ ] Optional: CHAP authentication
 - [ ] Optional: jumbo frames (MTU 9000) along the whole path
 
@@ -56,6 +57,18 @@ Provide block storage over iSCSI from TrueNAS and attach it to ESXi as a shared 
 12. *Rescan* → *Devices*: **TrueNAS iSCSI Disk**, 50 GB, vendor TrueNAS.
 13. Verified on TrueNAS: the target shows an iSCSI connection from the ESXi initiator IQN at 10.10.20.10.
 14. *Storage → Datastores → New datastore* → *Create new VMFS datastore* → name `iscsi-ds01` → TrueNAS disk → *Use full disk*, VMFS 6 → *Finish* (confirmed erasing the empty LUN). Result: 49.75 GB datastore next to the local `datastore1`.
+
+### Session 3 – moving a VM to the iSCSI datastore
+
+The ESXi Host Client has no *Migrate* button (migration and Storage vMotion are vCenter features), so I did a cold migration by hand:
+
+15. Shut down `SRV-LINUX` from the guest OS and **unregistered** it (the VM disappears from the inventory, its files stay on the datastore).
+16. *Datastore browser* → `datastore1` → folder `SRV-LINUX` → **Move** to `iscsi-ds01` (about 2.5 minutes over iSCSI).
+17. On `iscsi-ds01`: selected `SRV-LINUX.vmx` → **Register VM**.
+18. Power on → answered **I moved it** (keeps the VM's UUID and MAC address; *I copied it* would generate new ones, as in the clone in stage 1).
+19. SSH to 10.10.10.12 works, hostname `srv-linux` – the VM kept its identity. *Summary* → Hard disk 1 backing `[iscsi-ds01] SRV-LINUX/SRV-LINUX.vmdk`.
+20. The CD/DVD drive still pointed to the installer ISO on `[datastore1]`. Ejected it inside the guest (`sudo eject /dev/sr0`) and disconnected the drive in ESXi.
+21. Compared space usage on both layers: ESXi reports 22.08 GB used on `iscsi-ds01`, TrueNAS reports 2.42 GiB written to the zvol (LZ4 compression 1.41×).
 
 ## Screenshots
 
@@ -113,6 +126,28 @@ New VMFS6 datastore `iscsi-ds01`:
 
 ![Datastore iscsi-ds01](../img/02-esxi-iscsi-datastore.png)
 
+### Session 3
+
+Unregister and *Move Datastore File* – both completed:
+
+![Move tasks](../img/02-esxi-move-tasks.png)
+
+Power-on question after the move – *I moved it*:
+
+![Moved or copied](../img/02-esxi-vm-moved-question.png)
+
+SSH after the move – same hostname and IP, then ejecting the ISO inside the guest:
+
+![SSH after the move](../img/02-srv-linux-ssh-after-move.png)
+
+`SRV-LINUX` running from `[iscsi-ds01]`, CD/DVD disconnected:
+
+![VM on the iSCSI datastore](../img/02-esxi-vm-on-iscsi.png)
+
+The same VM seen from TrueNAS – 2.42 GiB written, 1.41× compression:
+
+![Zvol after the move](../img/02-truenas-zvol-after-move.png)
+
 ## Problems and solutions
 
 | Problem | Cause | Solution |
@@ -121,6 +156,9 @@ New VMFS6 datastore `iscsi-ds01`:
 | Three NICs on the VM (an extra one on VMnet1) | Added two new adapters instead of changing the default one | Removed the host-only (VMnet1) adapter – only VMnet2 and VMnet3 remain, so interface names map clearly to networks |
 | Console menu does not show the web UI address after the network change | The menu header is not redrawn after the dialog | Checked the real state with `ip -br a` in the Linux shell |
 | The TrueNAS disk shows *Normal, Degraded* in ESXi | Only one path to the LUN (one VMkernel port, one portal) – no path redundancy | Expected in the lab; in production: two VMkernel ports on two NICs/switches and multipathing (Round Robin) |
+| Disk uses the full 20 GB on `iscsi-ds01` after the move (before: ~3.5 GB thin) | *Move* in the datastore browser copies the file as-is, empty blocks included | Correct tools keep the disk thin: Storage vMotion with a disk-format choice (vCenter) or `vmkfstools -i <src>.vmdk -d thin <dst>.vmdk` |
+| *Disconnect* of the CD/DVD fails – "the guest has locked the CD-ROM door" | The ISO was still mounted inside Ubuntu | `sudo eject /dev/sr0` in the guest first, then disconnect in ESXi |
+| *Register VM* failed: "identifier already exists" | Clicked *Register VM* twice – the first click had already worked | Nothing to fix |
 | Pool wizard shows no disks (*No disks available*) | VMware virtual disks have no serial number; TrueNAS hides disks with non-unique serials | Allow non-unique serialed disks in the wizard (proper fix: `disk.EnableUUID = "TRUE"` in the VM's advanced configuration) |
 
 ## Takeaways
@@ -132,4 +170,7 @@ New VMFS6 datastore `iscsi-ds01`:
 - Dynamic discovery = ask the portal for its targets (SendTargets); static = enter the target by hand. Dynamic fills in the static list automatically.
 - Port binding plus a portal on the storage address keeps storage traffic off the management/LAN network.
 - VMFS is a clustered file system – several ESXi hosts can use the same LUN at once (per-file locking), which is what vMotion and HA rely on.
+- **Cold migration without vCenter:** shut down → unregister → move files → register → *I moved it*. *Moved* keeps the VM identity (UUID, MAC); *copied* creates a new one.
+- **"How much space does this VM use?" depends on the layer:** guest (`df`), hypervisor (datastore) or array (pool). Here VMFS says 22 GB, ZFS says 2.4 GiB, because zero blocks and compression cost nothing on ZFS. Both layers need monitoring.
+- A CD/DVD with an ISO from a local datastore ties the VM to one host – in a cluster it blocks vMotion/HA. Disconnect installation media after installing.
 - Network changes on an appliance are applied in a test mode first and rolled back automatically unless confirmed – protection against locking yourself out (switches and firewalls do the same).
