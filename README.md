@@ -22,7 +22,7 @@ Recreate a typical small-company infrastructure at a small scale:
 | Stage | Description | Status |
 |---|---|---|
 | [01 – ESXi](01-esxi/) | ESXi host, virtual networking, virtual machines, snapshots | ✅ done |
-| [02 – iSCSI / TrueNAS](02-iscsi-truenas/) | iSCSI target, LUN as an ESXi datastore | 🔧 in progress |
+| [02 – iSCSI / TrueNAS](02-iscsi-truenas/) | iSCSI target, LUN as an ESXi datastore, VM migration, storage failure test | ✅ done |
 | [03 – Active Directory](03-active-directory/) | Domain, DNS, DHCP, GPO | 🔧 in progress |
 | [04 – Commvault](04-commvault/) | Backup, schedule, retention, restore test | 🔧 in progress |
 

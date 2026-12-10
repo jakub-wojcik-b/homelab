@@ -85,7 +85,7 @@ All virtual disks are thin provisioned. The domain controller stays on the local
 
 **Session 3 – Testing**
 - [x] VM on the iSCSI datastore (moved `SRV-LINUX` – cold migration without vCenter)
-- [ ] Power off TrueNAS briefly and observe the VM and datastore (APD), then bring it back
+- [x] Cut the storage path (TrueNAS VMnet3 NIC disconnected for 3.5 min) and observe the VM and datastore (APD), then bring it back
 - [ ] Optional: CHAP, MTU 9000 end-to-end
 
 ## Stage 3 – Active Directory

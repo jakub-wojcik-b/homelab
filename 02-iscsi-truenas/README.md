@@ -1,6 +1,6 @@
 # 02 – SAN / iSCSI (TrueNAS)
 
-**Status:** 🔧 in progress (sessions 1–2 ✅, session 3: VM moved to iSCSI ✅, failure test next)
+**Status:** ✅ done (optional: CHAP, jumbo frames)
 
 ## Goal
 
@@ -15,7 +15,7 @@ Provide block storage over iSCSI from TrueNAS and attach it to ESXi as a shared 
 - [x] Discovery (dynamic / static) and rescan
 - [x] Create a VMFS datastore on the LUN
 - [x] Move a virtual machine to the new datastore (cold migration without vCenter)
-- [ ] Storage failure test (APD): cut the storage path and observe ESXi and the VM
+- [x] Storage failure test (APD): cut the storage path and observe ESXi and the VM
 - [ ] Optional: CHAP authentication
 - [ ] Optional: jumbo frames (MTU 9000) along the whole path
 
@@ -69,6 +69,27 @@ The ESXi Host Client has no *Migrate* button (migration and Storage vMotion are 
 19. SSH to 10.10.10.12 works, hostname `srv-linux` – the VM kept its identity. *Summary* → Hard disk 1 backing `[iscsi-ds01] SRV-LINUX/SRV-LINUX.vmdk`.
 20. The CD/DVD drive still pointed to the installer ISO on `[datastore1]`. Ejected it inside the guest (`sudo eject /dev/sr0`) and disconnected the drive in ESXi.
 21. Compared space usage on both layers: ESXi reports 22.08 GB used on `iscsi-ds01`, TrueNAS reports 2.42 GiB written to the zvol (LZ4 compression 1.41×).
+
+### Session 3 – storage failure test (All Paths Down)
+
+Boot order after a full shutdown: **TrueNAS first, then ESXi, then the VM** – storage must be up before the host scans for LUNs.
+
+22. In `SRV-LINUX` started a loop that writes the time to disk every second: `while true; do date | tee -a ~/apd-test.log; sync; sleep 1; done`.
+23. In Workstation disconnected the TrueNAS storage NIC (VMnet3) – the equivalent of pulling the cable from the array.
+24. Waited about 3.5 minutes (longer than the 140-second APD timeout), then reconnected the NIC.
+
+Timeline (local time, from ESXi host events and the guest log):
+
+| Time | Where | What happened |
+|---|---|---|
+| 00:02:21 | guest | last write before the outage – the loop freezes, no error, SSH stays open |
+| 00:02:30 | ESXi | *Lost access to volume … (iscsi-ds01) due to connectivity issues* |
+| 00:02:55 | ESXi | *Lost connectivity to storage device … Path vmhba65:C0:T0:L0 is down* → device **entered All Paths Down** |
+| 00:02–00:06 | Host Client | *Storage → Devices* keeps loading – storage views wait for a LUN that does not answer |
+| 00:05:15 | ESXi | **APD Timeout** after 140 s – new non-VM I/O is now fast-failed |
+| 00:05:18 | guest kernel | `task sync blocked for more than 169 seconds` (hung-task warning) |
+| 00:05:56 | ESXi | path active again, device exited APD, *Successfully restored access to volume* |
+| 00:05:57 | guest | the loop continues on its own – gap of **3 min 36 s**, no reboot, no file-system errors |
 
 ## Screenshots
 
@@ -148,6 +169,22 @@ The same VM seen from TrueNAS – 2.42 GiB written, 1.41× compression:
 
 ![Zvol after the move](../img/02-truenas-zvol-after-move.png)
 
+During the outage – *Storage → Devices* never finishes loading:
+
+![Devices view hangs during APD](../img/02-apd-esxi-devices-hang.png)
+
+ESXi host events – lost access, APD, APD timeout after 140 s, restored access:
+
+![APD events](../img/02-apd-esxi-events.png)
+
+Inside the guest – the write loop stops at 23:02:21 UTC and continues at 23:05:57 UTC:
+
+![Gap in the guest log](../img/02-apd-guest-gap.png)
+
+Guest kernel log – hung-task warning, nothing worse:
+
+![dmesg in the guest](../img/02-apd-guest-dmesg.png)
+
 ## Problems and solutions
 
 | Problem | Cause | Solution |
@@ -173,4 +210,7 @@ The same VM seen from TrueNAS – 2.42 GiB written, 1.41× compression:
 - **Cold migration without vCenter:** shut down → unregister → move files → register → *I moved it*. *Moved* keeps the VM identity (UUID, MAC); *copied* creates a new one.
 - **"How much space does this VM use?" depends on the layer:** guest (`df`), hypervisor (datastore) or array (pool). Here VMFS says 22 GB, ZFS says 2.4 GiB, because zero blocks and compression cost nothing on ZFS. Both layers need monitoring.
 - A CD/DVD with an ISO from a local datastore ties the VM to one host – in a cluster it blocks vMotion/HA. Disconnect installation media after installing.
+- **APD vs PDL:** APD = all paths lost, the host does not know if they come back, so it keeps retrying; PDL = the array reports the LUN is gone for good. In the test the VM froze on disk I/O and resumed by itself when the path returned – even after the 140 s APD timeout, because the timeout fast-fails new non-VM I/O, not the VM's own I/O.
+- In a cluster, vSphere HA *VM Component Protection* decides what to do with VMs on an APD/PDL datastore (e.g. restart them on a host that still sees the storage). A single host can only wait.
+- A single storage path is a single point of failure – the reason for two NICs, two switches and multipathing in production.
 - Network changes on an appliance are applied in a test mode first and rolled back automatically unless confirmed – protection against locking yourself out (switches and firewalls do the same).
