@@ -55,7 +55,7 @@ flowchart LR
     subgraph VMs["Virtual machines on esxi01"]
         srv["SRV-LINUX – Ubuntu<br/>10.10.10.12"]
         clone["SRV-LINUX-CLONE<br/>10.10.10.13"]
-        dc["DC01 – Windows Server<br/>AD / DNS / DHCP (stage 3)"]
+        dc["DC01 – Windows Server<br/>AD DS + DNS, homelab.internal<br/>10.10.10.11"]
         cv["Commvault (stage 4)"]
     end
 
@@ -68,7 +68,7 @@ flowchart LR
     host --- nasmgmt
     esxi --- srv
     esxi --- clone
-    esxi -.- dc
+    esxi --- dc
     esxi -.- cv
     esxi --- vmk1
     vmk1 -- "iSCSI, LUN 0 → datastore iscsi-ds01" --- nas
@@ -87,7 +87,7 @@ Solid lines: built and working. Dotted lines: planned stages.
 |---|---|---|
 | Windows laptop (VMnet2 adapter) | 10.10.10.1 | – |
 | `esxi01` | 10.10.10.10 (vmk0) | 10.10.20.10 (vmk1, iSCSI port binding) |
-| `DC01` | 10.10.10.11 *(stage 3)* | – |
+| `DC01` (domain controller, `homelab.internal`) | 10.10.10.11 | – |
 | `SRV-LINUX` | 10.10.10.12 | – |
 | `SRV-LINUX-CLONE` | 10.10.10.13 | – |
 | `TrueNAS01` | 10.10.10.20 (web UI) | 10.10.20.20 (iSCSI portal) |

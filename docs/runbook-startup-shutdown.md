@@ -20,6 +20,12 @@ The order matters: virtual machines live on the iSCSI datastore, so the storage 
 3. `TrueNAS01`: *Power → Shut down* in the web UI.
 4. Close Workstation.
 
+## Recurring maintenance
+
+- **Windows Server evaluation (`DC01`):** the lab has no internet, so online activation is impossible and each `slmgr /rearm` gives 10 days. About every 9 days: `slmgr /dlv` (check *Time remaining*), then `slmgr /rearm` and restart. 5 rearms left after 15 Dec 2026.
+- **ESXi evaluation:** 60 days from installation (end of November 2026).
+- **Time:** after a host restart, check that `DC01` shows the correct time (Kerberos allows a 5-minute difference).
+
 ## What happens if the order is wrong
 
 | Mistake | Effect | Fix |

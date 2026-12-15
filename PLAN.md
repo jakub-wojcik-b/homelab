@@ -91,9 +91,10 @@ All virtual disks are thin provisioned. The domain controller stays on the local
 ## Stage 3 – Active Directory
 
 **Session 1 – Domain controller**
-- [ ] Windows Server: static IP `10.10.10.11`, hostname `DC01`
-- [ ] AD DS role, promote to domain `lab.local`
-- [ ] Check DNS zones, add a reverse lookup zone
+- [x] Windows Server: static IP `10.10.10.11`, hostname `DC01`
+- [x] AD DS role, promote to domain `homelab.internal` (`.internal` instead of `.local`, which conflicts with mDNS)
+- [x] Verify: `Get-ADDomain`, SRV records, `dcdiag`
+- [ ] Add a reverse lookup zone (moved to session 2)
 
 **Session 2 – DHCP**
 - [ ] DHCP role, scope `10.10.10.100–150`, options (gateway, DNS = `10.10.10.11`), authorize in AD
